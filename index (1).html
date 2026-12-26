@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LITED</title><meta name="theme-color" content="#0b0a12">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b0a12;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;height:100dvh;margin:auto;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;gap:10px;letter-spacing:.2em;font-weight:800}header img{width:30px}
+header button{margin-left:auto}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px}
+p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#221f33;padding:10px 14px;border-radius:16px;max-width:85%}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;color:#fff;background:#17152330;border:1px solid #ffffff2a;border-radius:14px;padding:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;background:#ffd21f;color:#0b0a12;padding:8px 16px}
+button:disabled{opacity:.4}
+</style></head><body><main>
+<header><img src="/icon-192.png" alt="">LITED<button id="new">New chat</button></header>
+<div id="log" aria-live="polite"><p>What’s up?</p></div>
+<form id="f"><input id="q" placeholder="Ask LITED" aria-label="Message" autocomplete="off" maxlength="4000"><button id="send">Send</button></form>
+</main><script>
+const $=id=>document.getElementById(id);let history=[];
+const add=(t,c)=>{const p=document.createElement("p");p.textContent=t;p.className=c||"";$("log").append(p);$("log").scrollTop=1e9;return p};
+const code=(ask)=>{try{if(ask)localStorage.setItem("code",prompt("Enter the LITED access code")||"");return localStorage.getItem("code")||""}catch{return ""}};
+$("new").onclick=()=>{history=[];$("log").replaceChildren();add("What’s up?")};
+$("f").onsubmit=async e=>{e.preventDefault();const text=$("q").value.trim();if(!text||$("send").disabled)return;
+$("send").disabled=$("new").disabled=true;$("q").value="";add(text,"me");const out=add("Thinking…");
+const turns=[...history.slice(-10),{role:"user",text}];
+try{const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json","x-code":encodeURIComponent(code())},body:JSON.stringify({turns}),signal:AbortSignal.timeout(45000)});
+const d=await r.json();if(r.status===401){code(true);throw new Error("Send your message again.")}if(!r.ok)throw new Error(d.error);
+out.textContent=d.text;history=[...turns,{role:"model",text:d.text}]}
+catch(err){out.textContent=err.message||"Something went wrong.";$("q").value=text}
+$("send").disabled=$("new").disabled=false};
+</script></body></html>
